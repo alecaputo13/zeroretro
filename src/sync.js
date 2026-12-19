@@ -12,32 +12,35 @@ const RELAY_URLS = [
   'wss://nostrelay.circum.space',
 ];
 
-// Metered.ca TURN/TURNS servers (includes TCP & TLS on port 443 for corporate firewalls & mobile CGNAT)
-const TURN_SERVERS = [
-  {
-    urls: 'stun:stun.relay.metered.ca:80',
-  },
-  {
-    urls: 'turn:global.relay.metered.ca:80',
-    username: '905a15c364cd3ffc2c91be83',
-    credential: 'uMpu12OsWT1u27za',
-  },
-  {
-    urls: 'turn:global.relay.metered.ca:80?transport=tcp',
-    username: '905a15c364cd3ffc2c91be83',
-    credential: 'uMpu12OsWT1u27za',
-  },
-  {
-    urls: 'turn:global.relay.metered.ca:443',
-    username: '905a15c364cd3ffc2c91be83',
-    credential: 'uMpu12OsWT1u27za',
-  },
-  {
-    urls: 'turns:global.relay.metered.ca:443?transport=tcp',
-    username: '905a15c364cd3ffc2c91be83',
-    credential: 'uMpu12OsWT1u27za',
-  },
-];
+// Cloudflare Worker proxy that returns short-lived expiring Metered TURN credentials
+const TURN_WORKER_URL = 'https://zeroretro-turn.alecaputo97.workers.dev';
+
+let cachedTurn = null; // { iceServers, expiresAt }
+
+async function fetchTurnServers() {
+  if (cachedTurn && Date.now() < cachedTurn.expiresAt - 60_000) {
+    return cachedTurn.iceServers;
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4000);
+  try {
+    const res = await fetch(TURN_WORKER_URL, { signal: controller.signal });
+    if (!res.ok) return [];
+    const data = await res.json();
+    if (Array.isArray(data?.iceServers) && data.iceServers.length > 0) {
+      cachedTurn = {
+        iceServers: data.iceServers,
+        expiresAt: typeof data.expiresAt === 'number' ? data.expiresAt : Date.now() + 3600_000,
+      };
+      return cachedTurn.iceServers;
+    }
+    return [];
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 export function createRoomSync(
   roomId,
@@ -129,70 +132,78 @@ export function createRoomSync(
     broadcastChannel.postMessage({ type: 'hello', tabId, profile: getSelfProfile() });
   }
 
-  // Cross-device P2P WebRTC sync via Trystero (Nostr relays for signaling)
-  try {
-    onStatusChange('connecting');
-    room = joinRoom(
-      {
+  // Cross-device P2P WebRTC sync via Trystero (Nostr relays + expiring TURN from Cloudflare Worker)
+  const initWebRTC = async () => {
+    try {
+      onStatusChange('connecting');
+      const turnConfig = await fetchTurnServers();
+      if (closed) return;
+
+      const roomConfig = {
         appId: APP_ID,
         relayConfig: { urls: RELAY_URLS },
-        turnConfig: TURN_SERVERS,
-      },
-      roomId
-    );
-    syncAction = room.makeAction('board-sync');
-    presenceAction = room.makeAction('presence');
+      };
+      if (turnConfig.length > 0) {
+        roomConfig.turnConfig = turnConfig;
+      }
 
-    room.ready
-      .then(() => {
-        if (!closed) onStatusChange('ready');
-      })
-      .catch(() => {
-        if (!closed) onStatusChange('offline');
+      room = joinRoom(roomConfig, roomId);
+      syncAction = room.makeAction('board-sync');
+      presenceAction = room.makeAction('presence');
+
+      room.ready
+        .then(() => {
+          if (!closed) onStatusChange('ready');
+        })
+        .catch(() => {
+          if (!closed) onStatusChange('offline');
+        });
+
+      syncAction.onMessage((remoteState) => {
+        if (closed || !remoteState) return;
+        onRemoteState(remoteState);
       });
 
-    syncAction.onMessage((remoteState) => {
-      if (closed || !remoteState) return;
-      onRemoteState(remoteState);
-    });
-
-    presenceAction.onMessage((profile, { peerId }) => {
-      if (closed || !profile) return;
-      webrtcPeers.set(peerId, {
-        clientId: profile.clientId || null,
-        name: (profile.name || '').trim() || 'Joining...',
-        ready: Boolean(profile.ready),
+      presenceAction.onMessage((profile, { peerId }) => {
+        if (closed || !profile) return;
+        webrtcPeers.set(peerId, {
+          clientId: profile.clientId || null,
+          name: (profile.name || '').trim() || 'Joining...',
+          ready: Boolean(profile.ready),
+        });
+        notifyPeers();
       });
-      notifyPeers();
-    });
 
-    room.onPeerJoin(({ peerId }) => {
-      if (closed) return;
-      if (!webrtcPeers.has(peerId)) {
-        webrtcPeers.set(peerId, { clientId: null, name: 'Joining...', ready: false });
-      }
-      notifyPeers();
-      // Share our full state and profile with the newly joined peer
-      syncAction.send(getState(), { target: peerId }).catch(() => {});
-      presenceAction.send(getSelfProfile(), { target: peerId }).catch(() => {});
-    });
+      room.onPeerJoin(({ peerId }) => {
+        if (closed) return;
+        if (!webrtcPeers.has(peerId)) {
+          webrtcPeers.set(peerId, { clientId: null, name: 'Joining...', ready: false });
+        }
+        notifyPeers();
+        // Share our full state and profile with the newly joined peer
+        syncAction.send(getState(), { target: peerId }).catch(() => {});
+        presenceAction.send(getSelfProfile(), { target: peerId }).catch(() => {});
+      });
 
-    room.onPeerLeave(({ peerId }) => {
-      if (closed) return;
-      webrtcPeers.delete(peerId);
-      notifyPeers();
-    });
+      room.onPeerLeave(({ peerId }) => {
+        if (closed) return;
+        webrtcPeers.delete(peerId);
+        notifyPeers();
+      });
 
-    room.onError((err) => {
-      if (closed) return;
-      console.warn('[ZeroRetro WebRTC]', err);
-      if (err?.code === 'relay-failed') {
-        onStatusChange('offline');
-      }
-    });
-  } catch {
-    onStatusChange('offline');
-  }
+      room.onError((err) => {
+        if (closed) return;
+        console.warn('[ZeroRetro WebRTC]', err);
+        if (err?.code === 'relay-failed') {
+          onStatusChange('offline');
+        }
+      });
+    } catch {
+      if (!closed) onStatusChange('offline');
+    }
+  };
+
+  initWebRTC();
 
   function broadcastState(state) {
     if (closed) return;
