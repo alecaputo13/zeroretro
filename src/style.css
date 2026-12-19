@@ -775,6 +775,11 @@ body {
   flex: 1;
 }
 
+.ready-btn {
+  min-width: 132px;
+  font-variant-numeric: tabular-nums;
+}
+
 .ready-btn.is-ready {
   background: var(--md-well-container);
   color: var(--md-on-well-container);
@@ -2466,6 +2471,10 @@ dialog.m3-dialog::backdrop {
   .topbar-right .btn-label,
   .topbar-right .ready-word {
     display: none;
+  }
+
+  .topbar-right .ready-btn {
+    min-width: 78px;
   }
 
   /* Move secondary/owner buttons into the clean overflow menu on mobile */
