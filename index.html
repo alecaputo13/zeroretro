@@ -353,6 +353,16 @@
               <div id="music-owner-section" class="music-owner-section">
                 <div class="music-popover-title">Radio genre</div>
                 <div id="music-stations" class="music-stations"></div>
+                <form id="music-yt-form" class="music-yt-form">
+                  <input
+                    id="music-yt-input"
+                    class="music-yt-input"
+                    type="text"
+                    placeholder="Paste YouTube link..."
+                    aria-label="YouTube link"
+                  />
+                  <button class="btn btn-tonal music-yt-btn" type="submit">Play</button>
+                </form>
               </div>
               <div id="music-volume-section" class="music-volume-section hidden">
                 <button id="btn-music-mobile-mute" class="music-station-btn music-mobile-mute-btn" type="button">
@@ -475,6 +485,7 @@
     </dialog>
 
     <div id="toast-stack" class="toast-stack" role="status" aria-live="polite"></div>
+    <div id="yt-player-host" class="yt-player-host" aria-hidden="true"></div>
 
     <script type="module" src="/src/main.js"></script>
   </body>

@@ -153,6 +153,31 @@ export function parseBoardCode(input) {
   return /^[a-zA-Z0-9_-]{4,64}$/.test(candidate) ? candidate : '';
 }
 
+export function parseYouTubeVideoId(input) {
+  const trimmed = (input || '').trim();
+  if (!trimmed) return null;
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+  try {
+    const url = new URL(trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
+    const host = url.hostname.replace(/^www\./, '').toLowerCase();
+    if (host === 'youtu.be') {
+      const id = url.pathname.replace(/^\/+/, '').split('/')[0];
+      return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+    }
+    if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com' || host === 'youtube-nocookie.com') {
+      const v = url.searchParams.get('v');
+      if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
+      const parts = url.pathname.split('/').filter(Boolean);
+      if (parts.length >= 2 && ['embed', 'shorts', 'live', 'v'].includes(parts[0])) {
+        return /^[a-zA-Z0-9_-]{11}$/.test(parts[1]) ? parts[1] : null;
+      }
+    }
+  } catch {
+    // ignore invalid URL
+  }
+  return null;
+}
+
 export function createEmptyState(ownerId = null, initialTitle = 'Team Retro') {
   const now = Date.now();
   return {
@@ -161,7 +186,7 @@ export function createEmptyState(ownerId = null, initialTitle = 'Team Retro') {
     blurMode: { value: true, updatedAt: ownerId ? now : 0, by: ownerId },
     hideNames: { value: true, updatedAt: ownerId ? now : 0, by: ownerId },
     timer: { endAt: null, durationSec: 300, autoReveal: true, updatedAt: 0, by: null },
-    music: { stationId: null, updatedAt: 0, by: null },
+    music: { stationId: null, youtubeId: null, youtubeTitle: null, startedAt: null, updatedAt: 0, by: null },
     clearedAt: { value: 0, updatedAt: 0, by: null },
     cards: {},
   };
@@ -214,6 +239,9 @@ function mergeTimer(localTimer, remoteTimer, ownerId) {
 function mergeMusic(localMusic, remoteMusic, ownerId) {
   const base = {
     stationId: null,
+    youtubeId: null,
+    youtubeTitle: null,
+    startedAt: null,
     updatedAt: 0,
     by: null,
     ...(localMusic || {}),
