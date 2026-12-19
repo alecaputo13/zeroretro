@@ -1,16 +1,16 @@
-# SatisRetro
+# ZeroRetro
 
-A simple, zero-login, zero-database team retrospective board synced peer-to-peer via WebRTC.
+Zero accounts, zero databases, zero stored data — a simple team retrospective board synced peer-to-peer via WebRTC.
 
-**Live app:** https://alecaputo13.github.io/satisretro/
+**Live app:** https://alecaputo13.github.io/zeroretro/
 
 ## Features
 
-- **Instant boards:** Open the site to get a fresh board with a shareable `#room-id` URL.
+- **Instant boards:** Create a new board or join with a shareable `#room-id` link or code.
 - **Three columns:** *Went Well*, *To Improve*, and *Action Items*.
-- **Real-time P2P sync:** Powered by WebRTC (`trystero`) — no backend server or database required.
+- **Real-time P2P sync:** Powered by WebRTC (`trystero`) with DTLS end-to-end encryption — no backend server or database required.
 - **Ephemeral by design:** Nothing is stored on a server; local browser cache automatically expires after 6 hours.
-- **Retro essentials:** Inline editing, drag-and-drop between columns, upvoting, sort by votes, *Hide others* blur mode for private brainstorming, dark mode, and one-click Markdown export.
+- **Retro essentials:** Show/hide cards & author names, ownership transfer & claim, retro timer with `+1m`, Ready check, emoji reactions, card grouping, background SomaFM radio, Clear board, Auto/Light/Dark theme, and one-click Markdown export.
 
 ## Local Development
 
