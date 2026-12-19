@@ -1842,6 +1842,7 @@ body {
   font-size: 11px;
   color: var(--md-outline);
   text-align: center;
+  margin-top: 6px;
 }
 
 .music-credit a {

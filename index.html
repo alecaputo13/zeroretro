@@ -356,10 +356,13 @@
               <span id="music-label" class="music-label">Music</span>
             </button>
 
-            <div id="music-popover" class="music-popover" role="dialog" aria-label="Radio settings">
+            <div id="music-popover" class="music-popover" role="dialog" aria-label="Music settings">
               <div id="music-owner-section" class="music-owner-section">
-                <div class="music-popover-title">Radio genre</div>
+                <div class="music-popover-title">Music</div>
                 <div id="music-stations" class="music-stations"></div>
+                <div class="music-credit">
+                  Radio provided by <a href="https://somafm.com" target="_blank" rel="noopener noreferrer">SomaFM</a>
+                </div>
                 <form id="music-yt-form" class="music-yt-form">
                   <input
                     id="music-yt-input"
@@ -373,7 +376,7 @@
               </div>
               <div id="music-volume-section" class="music-volume-section hidden">
                 <button id="btn-music-mobile-mute" class="music-station-btn music-mobile-mute-btn" type="button">
-                  Unmute radio
+                  Unmute music
                 </button>
                 <div class="music-volume-header">
                   <span>Your volume</span>
@@ -382,9 +385,6 @@
                 <input id="music-volume" class="music-volume-slider" type="range" min="0" max="100" value="35" aria-label="Your volume" />
               </div>
               <button id="btn-music-off" class="music-station-btn off-btn hidden" type="button">Turn off music</button>
-              <div class="music-credit">
-                Music provided by <a href="https://somafm.com" target="_blank" rel="noopener noreferrer">SomaFM</a>
-              </div>
             </div>
           </div>
         </div>
