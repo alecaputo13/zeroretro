@@ -5,6 +5,7 @@ import {
   REACTIONS,
   countReaction,
   exportBoardToMarkdown,
+  generateRandomAnimalName,
   generateRoomId,
   getAvailableStations,
   getOrCreateClientId,
@@ -71,6 +72,7 @@ const joinBoardCodeInput = document.getElementById('join-board-code');
 // Board DOM refs
 const boardEl = document.getElementById('board');
 const titleInput = document.getElementById('board-title');
+const btnEditName = document.getElementById('btn-edit-name');
 const authorNameEl = document.getElementById('author-name');
 const statusDot = document.getElementById('status-dot');
 const presenceWrap = document.getElementById('presence-wrap');
@@ -86,6 +88,7 @@ const transferPopover = document.getElementById('transfer-popover');
 const transferListEl = document.getElementById('transfer-list');
 const btnMobileMenu = document.getElementById('btn-mobile-menu');
 const mobileMenuPopover = document.getElementById('mobile-menu-popover');
+const btnMobileEditName = document.getElementById('btn-mobile-edit-name');
 const mobileMenuUsername = document.getElementById('mobile-menu-username');
 const mobileMenuOwnerTag = document.getElementById('mobile-menu-owner-tag');
 const mmClaimOwner = document.getElementById('mm-claim-owner');
@@ -242,9 +245,13 @@ const readyCountEl = document.getElementById('ready-count');
 
 // Name modal refs
 const nameModal = document.getElementById('name-modal');
+const nameModalTitle = document.getElementById('name-modal-title');
 const nameModalDesc = document.getElementById('name-modal-desc');
 const nameModalForm = document.getElementById('name-modal-form');
 const nameModalInput = document.getElementById('name-modal-input');
+const nameModalSubmit = document.getElementById('name-modal-submit');
+const btnNameCancel = document.getElementById('btn-name-cancel');
+let nameModalMode = 'join'; // 'join' | 'rename'
 
 // Clear board confirmation modal refs
 const clearModal = document.getElementById('clear-modal');
@@ -979,15 +986,34 @@ function handleTimerTick() {
   }
 }
 
-function openNameModal(isCreator = false) {
-  nameModalDesc.textContent = isCreator
-    ? 'Enter your name for this board. You will be the board owner.'
-    : 'Enter your name for this board so teammates can see who is online.';
-  nameModalInput.value = '';
+function openNameModal(isCreator = false, { isRename = false } = {}) {
+  nameModalMode = isRename ? 'rename' : 'join';
+  if (isRename) {
+    nameModalTitle.textContent = 'Change your name';
+    nameModalDesc.textContent = 'Update how your name appears to teammates on this board.';
+    nameModalInput.value = getCurrentUserName() || '';
+    nameModalInput.placeholder = 'Enter a new name (or blank for random)';
+    nameModalSubmit.textContent = 'Save name';
+    btnNameCancel.classList.remove('hidden');
+    nameModal.setAttribute('closedby', 'any');
+  } else {
+    nameModalTitle.textContent = 'Welcome to ZeroRetro';
+    nameModalDesc.textContent = isCreator
+      ? 'Enter your name for this board, or leave blank for a random animal name.'
+      : 'Enter your name for this board, or leave blank for a random animal name.';
+    nameModalInput.value = '';
+    nameModalInput.placeholder = 'Leave blank for a random animal name';
+    nameModalSubmit.textContent = 'Continue to board';
+    btnNameCancel.classList.add('hidden');
+    nameModal.setAttribute('closedby', 'none');
+  }
   if (!nameModal.open) {
     nameModal.showModal();
   }
-  requestAnimationFrame(() => nameModalInput.focus());
+  requestAnimationFrame(() => {
+    nameModalInput.focus();
+    if (isRename) nameModalInput.select();
+  });
 }
 
 function closeNameModal() {
@@ -2427,12 +2453,7 @@ btnReady.addEventListener('click', () => {
 createBoardForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const boardTitle = createBoardTitleInput.value.trim() || 'Team Retro';
-  const userName = landingUserNameInput.value.trim();
-  if (!userName) {
-    showToast('Please enter your name');
-    landingUserNameInput.focus();
-    return;
-  }
+  const userName = landingUserNameInput.value.trim() || generateRandomAnimalName();
 
   const nextId = generateRoomId();
   saveBoardName(nextId, userName);
@@ -2443,21 +2464,16 @@ createBoardForm.addEventListener('submit', (e) => {
 joinBoardForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const code = parseBoardCode(joinBoardCodeInput.value);
-  const userName = landingUserNameInput.value.trim();
   if (!code) {
     showToast('Please enter a valid board code (at least 4 characters)');
     joinBoardCodeInput.focus();
     return;
   }
 
-  // If the user already has a cached name for this board, keep their original name
+  // If the user already has a cached name for this board, always keep it (ignore typed/random name)
   const existingName = getSavedBoardName(code);
   if (!existingName) {
-    if (!userName) {
-      showToast('Please enter your name');
-      landingUserNameInput.focus();
-      return;
-    }
+    const userName = landingUserNameInput.value.trim() || generateRandomAnimalName();
     saveBoardName(code, userName);
   }
 
@@ -2465,22 +2481,75 @@ joinBoardForm.addEventListener('submit', (e) => {
   joinBoard(code, { isCreator: false });
 });
 
-// Name modal submission (when joining via direct share link)
+btnEditName.addEventListener('click', () => {
+  if (!roomId) return;
+  openNameModal(isOwner(state, clientId), { isRename: true });
+});
+
+btnMobileEditName.addEventListener('click', (e) => {
+  e.stopPropagation();
+  closeMobileMenu();
+  if (!roomId) return;
+  openNameModal(isOwner(state, clientId), { isRename: true });
+});
+
+btnNameCancel.addEventListener('click', () => {
+  closeNameModal();
+});
+
+// Name modal submission (initial direct-link join or explicit rename)
 nameModalForm.addEventListener('submit', (e) => {
   e.preventDefault();
-  const name = nameModalInput.value.trim();
-  if (!name) {
-    nameModalInput.focus();
+  const typed = nameModalInput.value.trim();
+
+  if (nameModalMode === 'rename') {
+    const nextName = typed || generateRandomAnimalName();
+    const prevName = getCurrentUserName();
+    saveBoardName(roomId, nextName);
+    authorNameEl.textContent = nextName;
+    closeNameModal();
+
+    if (state && nextName !== prevName) {
+      const now = Date.now();
+      let changedState = false;
+      commitLocalChange((s) => {
+        for (const card of Object.values(s.cards)) {
+          if (card.authorId === clientId && card.authorName !== nextName) {
+            card.authorName = nextName;
+            card.updatedAt = now;
+            changedState = true;
+          }
+          if (card.reactions) {
+            for (const usersMap of Object.values(card.reactions)) {
+              if (usersMap?.[clientId] && usersMap[clientId].name !== nextName) {
+                usersMap[clientId] = { ...usersMap[clientId], name: nextName, updatedAt: now };
+                changedState = true;
+              }
+            }
+          }
+        }
+      });
+      if (!changedState) render();
+      showToast(`Name changed to ${nextName}`);
+    }
+    renderPresenceList();
+    updateMobileMenuUI();
+    if (roomSync) {
+      roomSync.broadcastProfile(getSelfProfile());
+    }
     return;
   }
+
+  // Initial direct-link join: keep cached name if one exists, otherwise use typed or random animal
   const existingName = getSavedBoardName(roomId);
-  const finalName = existingName || name;
+  const finalName = existingName || typed || generateRandomAnimalName();
   if (!existingName) {
     saveBoardName(roomId, finalName);
   }
   authorNameEl.textContent = finalName;
   closeNameModal();
   renderPresenceList();
+  updateMobileMenuUI();
   if (roomSync) {
     roomSync.broadcastProfile(getSelfProfile());
   }
@@ -2563,9 +2632,11 @@ clearModal.addEventListener('close', () => {
   }
 });
 
-// Require a name before dismissing #name-modal (even where closedby="none" is unsupported)
+// Require a name before dismissing #name-modal on initial join, but allow Esc when renaming
 nameModal.addEventListener('cancel', (e) => {
-  e.preventDefault();
+  if (nameModalMode !== 'rename') {
+    e.preventDefault();
+  }
 });
 
 // Light-dismiss fallback for browsers without native <dialog closedby="any"> (e.g. Safari)

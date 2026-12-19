@@ -145,6 +145,18 @@ export function generateRoomId() {
   return `${adj}-${noun}-${rand}`;
 }
 
+export function generateRandomAnimalName() {
+  const animals = [
+    'Alpaca', 'Axolotl', 'Badger', 'Capybara', 'Chameleon', 'Dolphin',
+    'Falcon', 'Flamingo', 'Gecko', 'Hedgehog', 'Koala', 'Lemur',
+    'Lynx', 'Manatee', 'Meerkat', 'Moose', 'Narwhal', 'Octopus',
+    'Otter', 'Pangolin', 'Penguin', 'Platypus', 'Puffin', 'Quokka',
+    'Raccoon', 'Red Panda', 'Sloth', 'Toucan', 'Walrus', 'Wombat',
+  ];
+  const animal = animals[Math.floor(Math.random() * animals.length)];
+  return `Anonymous ${animal}`;
+}
+
 export function parseBoardCode(input) {
   const trimmed = (input || '').trim();
   if (!trimmed) return '';

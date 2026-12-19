@@ -444,18 +444,42 @@ body {
   align-items: center;
   gap: 7px;
   background: transparent;
+  border: none;
+  border-radius: var(--shape-pill);
   color: var(--md-on-surface-variant);
-  padding: 0 6px 0 2px;
-  height: 28px;
+  padding: 0 10px 0 6px;
+  height: 32px;
   font-family: var(--font-display);
   font-size: 13.5px;
   font-weight: 700;
+  cursor: pointer;
   user-select: none;
+  transition: background 0.15s, color 0.15s;
+}
+
+.name-badge:hover {
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface);
+}
+
+.name-edit-icon {
+  width: 12px;
+  height: 12px;
+  color: var(--md-outline);
+  opacity: 0;
+  transition: opacity 0.15s;
+  flex-shrink: 0;
+}
+
+.name-badge:hover .name-edit-icon,
+.name-badge:focus-visible .name-edit-icon,
+.mobile-menu-user .name-edit-icon {
+  opacity: 0.8;
 }
 
 .name-badge-text {
   color: var(--md-on-surface);
-  max-width: 130px;
+  max-width: 165px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2380,11 +2404,22 @@ dialog.m3-dialog::backdrop {
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
   padding: 8px 10px;
+  border: none;
+  border-radius: var(--shape-sm);
+  background: transparent;
   font-family: var(--font-display);
   font-size: 13px;
   font-weight: 700;
   color: var(--md-on-surface);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s;
+}
+
+.mobile-menu-user:hover {
+  background: var(--md-surface-container-highest);
 }
 
 .mobile-menu-user .icon {
