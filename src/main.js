@@ -128,6 +128,7 @@ const musicYtInput = document.getElementById('music-yt-input');
 const ytPlayerHost = document.getElementById('yt-player-host');
 const musicVolumeSection = document.getElementById('music-volume-section');
 const btnMusicMobileMute = document.getElementById('btn-music-mobile-mute');
+const btnMusicOff = document.getElementById('btn-music-off');
 const musicVolumeInput = document.getElementById('music-volume');
 const musicVolumePct = document.getElementById('music-volume-pct');
 
@@ -759,6 +760,7 @@ function updateMusicUI() {
 
   musicOwnerSection.classList.toggle('hidden', !userIsOwner);
   musicVolumeSection.classList.toggle('hidden', !playing);
+  btnMusicOff.classList.toggle('hidden', !userIsOwner || !playing);
   if (btnMusicMobileMute) {
     btnMusicMobileMute.textContent = isMutedOrBlocked ? 'Unmute music' : 'Mute music';
   }
@@ -795,29 +797,6 @@ function updateMusicUI() {
         showToast(`Playing ${s.name}`);
       });
       musicStationsEl.appendChild(btn);
-    }
-
-    if (playing) {
-      const offBtn = document.createElement('button');
-      offBtn.type = 'button';
-      offBtn.className = 'music-station-btn off-btn';
-      offBtn.textContent = 'Turn off music';
-      offBtn.addEventListener('click', () => {
-        commitLocalChange((st) => {
-          st.music = {
-            stationId: null,
-            youtubeId: null,
-            youtubeTitle: null,
-            startedAt: null,
-            updatedAt: Date.now(),
-            by: clientId,
-          };
-        });
-        syncAudioPlayback();
-        updateMusicUI();
-        showToast('Music turned off');
-      });
-      musicStationsEl.appendChild(offBtn);
     }
   }
 }
@@ -2322,6 +2301,24 @@ btnMusic.addEventListener('click', (e) => {
 btnMusicMobileMute.addEventListener('click', (e) => {
   e.stopPropagation();
   toggleMusicMute();
+});
+
+btnMusicOff.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (!isOwner(state, clientId)) return;
+  commitLocalChange((st) => {
+    st.music = {
+      stationId: null,
+      youtubeId: null,
+      youtubeTitle: null,
+      startedAt: null,
+      updatedAt: Date.now(),
+      by: clientId,
+    };
+  });
+  syncAudioPlayback();
+  updateMusicUI();
+  showToast('Music turned off');
 });
 
 musicPopover.addEventListener('click', (e) => e.stopPropagation());
