@@ -1,5 +1,5 @@
 {
-  "name": "satisretro",
+  "name": "zeroretro",
   "version": "1.0.0",
   "description": "Simple, zero-backend, ephemeral team retrospective board powered by WebRTC",
   "private": true,

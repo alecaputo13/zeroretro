@@ -185,7 +185,7 @@ export function createRoomSync(
 
     room.onError((err) => {
       if (closed) return;
-      console.warn('[SatisRetro WebRTC]', err);
+      console.warn('[ZeroRetro WebRTC]', err);
       if (err?.code === 'relay-failed') {
         onStatusChange('offline');
       }

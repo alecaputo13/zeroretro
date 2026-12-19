@@ -809,7 +809,7 @@ async function showLandingScreen() {
   btnTransferOwner.classList.remove('active');
   musicWrap.classList.add('hidden');
   landingScreen.classList.remove('hidden');
-  document.title = 'SatisRetro — Ephemeral P2P Team Retro';
+  document.title = 'ZeroRetro — Ephemeral P2P Team Retro';
 
   landingUserNameInput.value = '';
   createBoardTitleInput.value = '';
@@ -1635,7 +1635,7 @@ function render() {
   if (document.activeElement !== titleInput) {
     titleInput.value = boardTitle;
   }
-  document.title = `${boardTitle} — SatisRetro`;
+  document.title = `${boardTitle} — ZeroRetro`;
 
   const blurActive = Boolean(state.blurMode?.value);
   const hideNamesActive = Boolean(state.hideNames?.value);
